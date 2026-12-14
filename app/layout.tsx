@@ -14,11 +14,13 @@ const cormorant = Cormorant_Garamond({
   variable: "--font-cormorant",
 });
 
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
+
 export const metadata: Metadata = {
   title: siteConfig.meta.siteTitle,
   description: siteConfig.meta.siteDescription,
   applicationName: "Connected Always",
-  manifest: "/manifest.webmanifest",
+  manifest: `${basePath}/manifest.webmanifest`,
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
@@ -29,12 +31,12 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
-      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
-      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
-      { url: "/icons/icon.svg", type: "image/svg+xml" },
+      { url: `${basePath}/icons/icon-192.png`, sizes: "192x192", type: "image/png" },
+      { url: `${basePath}/icons/icon-512.png`, sizes: "512x512", type: "image/png" },
+      { url: `${basePath}/icons/icon.svg`, type: "image/svg+xml" },
     ],
     apple: [
-      { url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
+      { url: `${basePath}/icons/apple-touch-icon.png`, sizes: "180x180", type: "image/png" },
     ],
   },
 };
@@ -58,6 +60,35 @@ export default function RootLayout({
 }>) {
   return (
     <html lang={siteConfig.meta.language} className={`bg-[#04030f] ${inter.variable} ${playfair.variable} ${caveat.variable} ${cormorant.variable}`}>
+      <head>
+        <style
+          dangerouslySetInnerHTML={{
+            __html: `
+              @font-face {
+                font-family: 'Atelier Femme';
+                src: url('${basePath}/fonts/AtelierFemmeSerif.woff2') format('woff2');
+                font-weight: 400;
+                font-style: normal;
+                font-display: swap;
+              }
+              @font-face {
+                font-family: 'Atelier Femme';
+                src: url('${basePath}/fonts/AtelierFemmeItalic.woff2') format('woff2');
+                font-weight: 400;
+                font-style: italic;
+                font-display: swap;
+              }
+              @font-face {
+                font-family: 'Atelier Femme Script';
+                src: url('${basePath}/fonts/AtelierFemmeScript.woff2') format('woff2');
+                font-weight: 400;
+                font-style: normal;
+                font-display: swap;
+              }
+            `,
+          }}
+        />
+      </head>
       <body className="bg-midnight text-white antialiased">
         {children}
         <PwaProvider />

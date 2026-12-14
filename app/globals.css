@@ -2,30 +2,6 @@
 @tailwind components;
 @tailwind utilities;
 
-@font-face {
-  font-family: 'Atelier Femme';
-  src: url('/fonts/AtelierFemmeSerif.woff2') format('woff2');
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'Atelier Femme';
-  src: url('/fonts/AtelierFemmeItalic.woff2') format('woff2');
-  font-weight: 400;
-  font-style: italic;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'Atelier Femme Script';
-  src: url('/fonts/AtelierFemmeScript.woff2') format('woff2');
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-
 :root {
   --foreground-rgb: 255, 255, 255;
   --background-start-rgb: 4, 3, 15;

@@ -173,7 +173,8 @@ export const TimelineSection = () => {
                   alt="Timeline detail"
                   className="w-full h-auto object-contain rounded-xl"
                   onError={(e) => {
-                    (e.currentTarget as HTMLImageElement).src = "/media/photos/photo1.jpg";
+                    const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
+                    (e.currentTarget as HTMLImageElement).src = `${basePath}/media/photos/photo1.jpg`;
                   }}
                 />
               </div>

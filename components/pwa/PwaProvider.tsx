@@ -19,10 +19,11 @@ export const PwaProvider = () => {
 
   useEffect(() => {
     // Register Service Worker
+    const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
     if (typeof window !== "undefined" && "serviceWorker" in navigator) {
       window.addEventListener("load", () => {
         navigator.serviceWorker
-          .register("/sw.js")
+          .register(`${basePath}/sw.js`)
           .then((reg) => {
             console.log("Service Worker registered successfully with scope:", reg.scope);
           })
