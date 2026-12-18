@@ -303,22 +303,6 @@ export const siteConfig = {
     ],
   },
 
-  lilies: {
-    badge: "IN YOUR LANGUAGE",
-    heading: "Blooming Lilies",
-    description: "Tap each glowing lily to watch it bloom and whisper a word in Bulgarian.",
-    bloomAllLabel: "Bloom All",
-    resetLabel: "Rest Lilies",
-    items: [
-      { bg: "Обичам те", en: "I love you" },
-      { bg: "Липсваш ми", en: "I miss you" },
-      { bg: "Завинаги", en: "Forever" },
-      { bg: "Мое сърце", en: "My heart" },
-      { bg: "Ти си моят свят", en: "You are my world" },
-      { bg: "Най-красивите очи", en: "The most beautiful eyes" },
-    ],
-  },
-
 
   // ─────────────────────────────────────────────────────────────
   // 8. DISTANCE SECTION
