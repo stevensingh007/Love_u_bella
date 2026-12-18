@@ -269,9 +269,11 @@ const VoiceCard = ({ note, index }: { note: VoiceNote; index: number }) => {
 const ObsessionVideoCard = ({
   video,
   index,
+  isActive,
 }: {
   video: ObsessionVideo;
   index: number;
+  isActive: boolean;
 }) => {
   const [error, setError] = useState(false);
   const [modal, setModal] = useState(false);
@@ -279,12 +281,28 @@ const ObsessionVideoCard = ({
   const cardRef = useRef<HTMLDivElement | null>(null);
   const thumbVideoRef = useRef<HTMLVideoElement | null>(null);
 
+  const tryPlay = () => {
+    const v = thumbVideoRef.current;
+    if (!v || error || modal || !isActive) return;
+    v.muted = true;
+    v.defaultMuted = true;
+    v.playsInline = true;
+    v.setAttribute("muted", "");
+    v.setAttribute("playsinline", "");
+    if (v.paused) {
+      v.play().catch(() => {});
+    }
+  };
+
   useEffect(() => {
     const el = cardRef.current;
-    if (!el || typeof IntersectionObserver === "undefined") return;
+    if (!el || typeof IntersectionObserver === "undefined") {
+      setInView(true);
+      return;
+    }
     const observer = new IntersectionObserver(
       ([entry]) => setInView(entry.isIntersecting),
-      { threshold: 0.2 }
+      { threshold: 0.05, rootMargin: "200px 0px" }
     );
     observer.observe(el);
     return () => observer.disconnect();
@@ -293,12 +311,12 @@ const ObsessionVideoCard = ({
   useEffect(() => {
     const v = thumbVideoRef.current;
     if (!v || error) return;
-    if (inView && !modal) {
-      v.play().catch(() => {});
+    if (isActive && inView && !modal) {
+      tryPlay();
     } else {
       v.pause();
     }
-  }, [inView, modal, error]);
+  }, [isActive, inView, modal, error]);
 
   const closeModal = () => setModal(false);
 
@@ -338,8 +356,15 @@ const ObsessionVideoCard = ({
             className="absolute inset-0 w-full h-full object-cover"
             playsInline
             muted
+            autoPlay
             loop
-            preload="metadata"
+            preload="auto"
+            onLoadedData={() => {
+              if (isActive && inView && !modal) tryPlay();
+            }}
+            onCanPlay={() => {
+              if (isActive && inView && !modal) tryPlay();
+            }}
             onError={() => setError(true)}
           />
         )}
@@ -579,7 +604,12 @@ export const ObsessionSection = () => {
           <div className={tab === "video" ? "block" : "hidden"}>
             <div className="grid grid-cols-2 gap-4">
               {cfg.videos.map((video, i) => (
-                <ObsessionVideoCard key={video.id} video={video} index={i} />
+                <ObsessionVideoCard
+                  key={video.id}
+                  video={video}
+                  index={i}
+                  isActive={tab === "video"}
+                />
               ))}
             </div>
           </div>

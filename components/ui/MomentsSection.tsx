@@ -73,12 +73,28 @@ const VideoThumbnail = ({ src, pauseAll }: { src: string; pauseAll: boolean }) =
   const [hasError, setHasError] = useState(false);
   const [inView, setInView] = useState(false);
 
+  const tryPlay = () => {
+    const v = videoRef.current;
+    if (!v || hasError || pauseAll) return;
+    v.muted = true;
+    v.defaultMuted = true;
+    v.playsInline = true;
+    v.setAttribute("muted", "");
+    v.setAttribute("playsinline", "");
+    if (v.paused) {
+      v.play().catch(() => {});
+    }
+  };
+
   useEffect(() => {
     const el = containerRef.current;
-    if (!el || typeof IntersectionObserver === "undefined") return;
+    if (!el || typeof IntersectionObserver === "undefined") {
+      setInView(true);
+      return;
+    }
     const observer = new IntersectionObserver(
       ([entry]) => setInView(entry.isIntersecting),
-      { threshold: 0.2 }
+      { threshold: 0.05, rootMargin: "200px 0px" }
     );
     observer.observe(el);
     return () => observer.disconnect();
@@ -88,7 +104,7 @@ const VideoThumbnail = ({ src, pauseAll }: { src: string; pauseAll: boolean }) =
     const v = videoRef.current;
     if (!v || hasError) return;
     if (inView && !pauseAll) {
-      v.play().catch(() => {});
+      tryPlay();
     } else {
       v.pause();
     }
@@ -104,9 +120,16 @@ const VideoThumbnail = ({ src, pauseAll }: { src: string; pauseAll: boolean }) =
           ref={videoRef}
           src={src}
           muted
+          autoPlay
           loop
           playsInline
-          preload="metadata"
+          preload="auto"
+          onLoadedData={() => {
+            if (inView && !pauseAll) tryPlay();
+          }}
+          onCanPlay={() => {
+            if (inView && !pauseAll) tryPlay();
+          }}
           onError={() => setHasError(true)}
           className="w-full h-full object-cover opacity-90 group-hover:scale-105 group-hover:opacity-100 transition-transform duration-500"
         />
