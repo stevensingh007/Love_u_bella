@@ -310,15 +310,14 @@ const ObsessionVideoCard = ({
         }}
         whileHover={{ scale: error ? 1 : 1.02 }}
       >
-        {/* Thumbnail video (muted, autoplay preview, no controls) */}
+        {/* Thumbnail video (metadata first-frame preview, no background autoplay decoding) */}
         {!error && (
           <video
-            src={video.src}
+            src={`${video.src}#t=0.5`}
             className="absolute inset-0 w-full h-full object-cover"
             playsInline
             muted
             loop
-            autoPlay
             preload="metadata"
             onError={() => setError(true)}
           />

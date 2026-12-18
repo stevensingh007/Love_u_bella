@@ -2,7 +2,8 @@
 
 import { motion, AnimatePresence } from "framer-motion";
 import { useState, useRef, useEffect } from "react";
-import { Camera, Film, Play, Maximize2, X, Calendar, Sparkles, Image as ImageIcon, ChevronLeft, ChevronRight } from "lucide-react";
+import { createPortal } from "react-dom";
+import { Camera, Film, Play, Maximize2, X, Calendar, ChevronLeft, ChevronRight } from "lucide-react";
 import { siteConfig } from "@/lib/config";
 
 const cfg = siteConfig.moments;
@@ -17,16 +18,22 @@ interface MomentItem {
   tag?: string;
 }
 
-// ─── Video Thumbnail with Autoplay & Hover Preview ────────────
-const VideoThumbnail = ({ src }: { src: string }) => {
+// ─── Video Thumbnail (Metadata Preview + Hover Play Only) ──────
+const VideoThumbnail = ({ src, pauseAll }: { src: string; pauseAll: boolean }) => {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [hasError, setHasError] = useState(false);
+
+  useEffect(() => {
+    if (pauseAll && videoRef.current) {
+      videoRef.current.pause();
+    }
+  }, [pauseAll]);
 
   return (
     <div
       className="w-full h-full relative flex items-center justify-center bg-gradient-to-tr from-[#120a26] via-[#1a0e38] to-[#0c081a] overflow-hidden"
       onMouseEnter={() => {
-        if (videoRef.current && !hasError) {
+        if (!pauseAll && videoRef.current && !hasError) {
           videoRef.current.play().catch(() => {});
         }
       }}
@@ -39,14 +46,13 @@ const VideoThumbnail = ({ src }: { src: string }) => {
       {!hasError ? (
         <video
           ref={videoRef}
-          src={src}
+          src={`${src}#t=0.5`}
           muted
           loop
-          autoPlay
           playsInline
           preload="metadata"
           onError={() => setHasError(true)}
-          className="w-full h-full object-cover opacity-85 group-hover:scale-105 group-hover:opacity-100 transition-all duration-500"
+          className="w-full h-full object-cover opacity-90 group-hover:scale-105 group-hover:opacity-100 transition-transform duration-500"
         />
       ) : (
         <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center">
@@ -67,6 +73,20 @@ export const MomentsSection = () => {
   const [activeFilter, setActiveFilter] = useState<"all" | "photo" | "video">("all");
   const [selectedItem, setSelectedItem] = useState<MomentItem | null>(null);
   const [brokenImages, setBrokenImages] = useState<Record<string, boolean>>({});
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    if (!selectedItem) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [selectedItem]);
 
   const filteredItems = cfg.items.filter((item) => {
     if (activeFilter === "all") return true;
@@ -192,7 +212,7 @@ export const MomentsSection = () => {
               {/* Media Preview Container */}
               <div className="w-full aspect-[4/3] relative bg-[#090814] overflow-hidden flex items-center justify-center">
                 {isVideo ? (
-                  <VideoThumbnail src={item.src} />
+                  <VideoThumbnail src={item.src} pauseAll={Boolean(selectedItem)} />
                 ) : !isBroken ? (
                   <img
                     src={item.src}
@@ -204,7 +224,7 @@ export const MomentsSection = () => {
                   // Fallback artistic placeholder if file not uploaded yet
                   <div className="w-full h-full relative p-6 flex flex-col items-center justify-center text-center bg-gradient-to-tr from-[#1b1035] via-[#2a134a] to-[#0e0a24]">
                     <div className="w-14 h-14 rounded-2xl bg-white/[0.05] border border-white/10 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
-                      <ImageIcon className="w-7 h-7 text-accent/70" />
+                      <Camera className="w-7 h-7 text-accent/70" />
                     </div>
                     <span className="text-xs text-neutral-300 font-serif italic mb-1">
                       {item.title}
@@ -253,112 +273,115 @@ export const MomentsSection = () => {
       </div>
 
 
-      {/* Lightbox / Video Modal */}
-      <AnimatePresence>
-        {selectedItem && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center px-4 overflow-hidden">
-            {/* Backdrop */}
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="absolute inset-0 bg-black/95 backdrop-blur-xl cursor-pointer"
-              onClick={() => setSelectedItem(null)}
-            />
+      {/* Lightbox / Video Modal (portalled to body with lightweight scrim for smooth video decoding) */}
+      {mounted &&
+        createPortal(
+          <AnimatePresence>
+            {selectedItem && (
+              <div className="fixed inset-0 z-[100] flex items-center justify-center px-4 overflow-hidden">
+                {/* Solid scrim backdrop avoids GPU blur contention over WebGL + HD video */}
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.2 }}
+                  className="absolute inset-0 bg-black/92 cursor-pointer"
+                  onClick={() => setSelectedItem(null)}
+                />
 
-            {/* Modal Card */}
-            <motion.div
-              initial={{ opacity: 0, scale: 0.93, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.93, y: 20 }}
-              transition={{ type: "spring", damping: 25, stiffness: 220 }}
-              className="bg-[#0b0817] border border-white/[0.1] shadow-[0_25px_60px_rgba(0,0,0,0.9)] rounded-3xl max-w-3xl w-full relative z-10 overflow-hidden flex flex-col"
-            >
-              {/* Counter Badge */}
-              <div className="absolute top-4 left-4 z-20 px-3 py-1 rounded-full bg-black/60 border border-white/15 text-[11px] font-mono text-neutral-300 backdrop-blur-md">
-                {currentIndex + 1} / {filteredItems.length}
-              </div>
+                {/* Modal Card */}
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.95, y: 16 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.95, y: 16 }}
+                  transition={{ type: "spring", damping: 28, stiffness: 260 }}
+                  className="bg-[#0b0817] border border-white/[0.1] shadow-[0_25px_60px_rgba(0,0,0,0.9)] rounded-3xl max-w-3xl w-full relative z-10 overflow-hidden flex flex-col"
+                >
+                  {/* Counter Badge */}
+                  <div className="absolute top-4 left-4 z-20 px-3 py-1 rounded-full bg-black/60 border border-white/15 text-[11px] font-mono text-neutral-300">
+                    {currentIndex + 1} / {filteredItems.length}
+                  </div>
 
-              {/* Close Button */}
-              <button
-                onClick={() => setSelectedItem(null)}
-                className="absolute top-4 right-4 z-20 w-9 h-9 rounded-full bg-black/60 border border-white/20 flex items-center justify-center text-neutral-300 hover:text-white hover:bg-black/90 transition-colors"
-                aria-label="Close modal"
-              >
-                <X className="w-4 h-4" />
-              </button>
+                  {/* Close Button */}
+                  <button
+                    onClick={() => setSelectedItem(null)}
+                    className="absolute top-4 right-4 z-20 w-9 h-9 rounded-full bg-black/60 border border-white/20 flex items-center justify-center text-neutral-300 hover:text-white hover:bg-black/90 transition-colors"
+                    aria-label="Close modal"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
 
-              {/* Prev Button */}
-              <button
-                onClick={handlePrevItem}
-                className="absolute left-3 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-black/60 hover:bg-black/85 border border-white/20 flex items-center justify-center text-white/80 hover:text-white transition-all active:scale-90 shadow-lg"
-                aria-label="Previous item"
-              >
-                <ChevronLeft className="w-5 h-5" />
-              </button>
+                  {/* Prev Button */}
+                  <button
+                    onClick={handlePrevItem}
+                    className="absolute left-3 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-black/60 hover:bg-black/85 border border-white/20 flex items-center justify-center text-white/80 hover:text-white transition-all active:scale-90 shadow-lg"
+                    aria-label="Previous item"
+                  >
+                    <ChevronLeft className="w-5 h-5" />
+                  </button>
 
-              {/* Next Button */}
-              <button
-                onClick={handleNextItem}
-                className="absolute right-3 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-black/60 hover:bg-black/85 border border-white/20 flex items-center justify-center text-white/80 hover:text-white transition-all active:scale-90 shadow-lg"
-                aria-label="Next item"
-              >
-                <ChevronRight className="w-5 h-5" />
-              </button>
+                  {/* Next Button */}
+                  <button
+                    onClick={handleNextItem}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-black/60 hover:bg-black/85 border border-white/20 flex items-center justify-center text-white/80 hover:text-white transition-all active:scale-90 shadow-lg"
+                    aria-label="Next item"
+                  >
+                    <ChevronRight className="w-5 h-5" />
+                  </button>
 
-              {/* Media Display */}
-              <div className="w-full max-h-[65vh] bg-black flex items-center justify-center overflow-hidden relative">
-                {selectedItem.type === "video" ? (
-                  <video
-                    key={selectedItem.src}
-                    src={selectedItem.src}
-                    controls
-                    autoPlay
-                    playsInline
-                    className="w-full max-h-[65vh] object-contain bg-black"
-                  />
-                ) : !brokenImages[selectedItem.id] ? (
-                  <img
-                    src={selectedItem.src}
-                    alt={selectedItem.title}
-                    className="w-full max-h-[65vh] object-contain"
-                  />
-                ) : (
-                  <div className="w-full h-64 flex flex-col items-center justify-center p-8 text-center bg-gradient-to-tr from-[#1b1035] to-[#0e0a24]">
-                    <Camera className="w-12 h-12 text-accent/50 mb-3" />
-                    <p className="text-sm text-neutral-300 font-serif italic mb-1">
-                      {selectedItem.title}
-                    </p>
-                    <p className="text-xs text-neutral-500 font-mono">
-                      Drop your photo file into {selectedItem.src}
+                  {/* Media Display */}
+                  <div className="w-full max-h-[65vh] bg-black flex items-center justify-center overflow-hidden relative">
+                    {selectedItem.type === "video" ? (
+                      <video
+                        key={selectedItem.src}
+                        src={selectedItem.src}
+                        controls
+                        autoPlay
+                        playsInline
+                        preload="auto"
+                        className="w-full max-h-[65vh] object-contain bg-black"
+                      />
+                    ) : !brokenImages[selectedItem.id] ? (
+                      <img
+                        src={selectedItem.src}
+                        alt={selectedItem.title}
+                        className="w-full max-h-[65vh] object-contain"
+                      />
+                    ) : (
+                      <div className="w-full h-64 flex flex-col items-center justify-center p-8 text-center bg-gradient-to-tr from-[#1b1035] to-[#0e0a24]">
+                        <Camera className="w-12 h-12 text-accent/50 mb-3" />
+                        <p className="text-sm text-neutral-300 font-serif italic mb-1">
+                          {selectedItem.title}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Caption and Meta */}
+                  <div className="p-6 sm:p-8 flex flex-col border-t border-white/[0.06] bg-[#0d091d]">
+                    <div className="flex items-center gap-2 mb-2">
+                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono tracking-wider uppercase font-semibold bg-accent/10 border border-accent/20 text-accent">
+                        {selectedItem.tag || (selectedItem.type === "video" ? "Edits" : "Photo")}
+                      </span>
+                      <span className="text-xs text-neutral-500 font-sans">
+                        {selectedItem.date}
+                      </span>
+                    </div>
+                    {selectedItem.title ? (
+                      <h3 className="text-2xl font-bold text-white tracking-tight font-serif mb-2">
+                        {selectedItem.title}
+                      </h3>
+                    ) : null}
+                    <p className="text-neutral-300 font-sans font-light leading-relaxed text-sm sm:text-base">
+                      {selectedItem.caption}
                     </p>
                   </div>
-                )}
+                </motion.div>
               </div>
-
-              {/* Caption and Meta */}
-              <div className="p-6 sm:p-8 flex flex-col border-t border-white/[0.06] bg-[#0d091d]">
-                <div className="flex items-center gap-2 mb-2">
-                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono tracking-wider uppercase font-semibold bg-accent/10 border border-accent/20 text-accent">
-                    {selectedItem.tag || (selectedItem.type === "video" ? "Edits" : "Photo")}
-                  </span>
-                  <span className="text-xs text-neutral-500 font-sans">
-                    {selectedItem.date}
-                  </span>
-                </div>
-                {selectedItem.title ? (
-                  <h3 className="text-2xl font-bold text-white tracking-tight font-serif mb-2">
-                    {selectedItem.title}
-                  </h3>
-                ) : null}
-                <p className="text-neutral-300 font-sans font-light leading-relaxed text-sm sm:text-base">
-                  {selectedItem.caption}
-                </p>
-              </div>
-            </motion.div>
-          </div>
+            )}
+          </AnimatePresence>,
+          document.body
         )}
-      </AnimatePresence>
     </section>
   );
 };
