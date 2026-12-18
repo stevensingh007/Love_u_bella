@@ -11,6 +11,7 @@ import { MomentsSection } from "./MomentsSection";
 import { ObsessionSection } from "./ObsessionSection";
 import { LettersSection } from "./LettersSection";
 import { ReasonsSection } from "./ReasonsSection";
+import { LilySection } from "./LilySection";
 import { DistanceSection } from "./DistanceSection";
 import { QuizSection } from "./QuizSection";
 import { PlaylistSection } from "./PlaylistSection";
@@ -56,6 +57,7 @@ export const Overlay = () => {
       <ObsessionSection />
       <LettersSection />
       <ReasonsSection />
+      <LilySection />
       <DistanceSection />
       <PlaylistSection />
       <BucketListSection />
