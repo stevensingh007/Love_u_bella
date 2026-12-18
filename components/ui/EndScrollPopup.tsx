@@ -33,15 +33,50 @@ export const EndScrollPopup = ({
   }, [isOpen]);
 
   useEffect(() => {
-    if (hasDismissed) return;
+    if (hasDismissed || isOpen) return;
+
+    const LINGER_DELAY_MS = 2500;
+    const BOTTOM_THRESHOLD_PX = 80;
+    let lingerTimer: ReturnType<typeof setTimeout> | null = null;
+    let isIntersecting = false;
+
+    const isNearBottom = () => {
+      const scrollHeight = document.documentElement.scrollHeight;
+      const currentScroll = window.innerHeight + window.scrollY;
+      return currentScroll >= scrollHeight - BOTTOM_THRESHOLD_PX;
+    };
+
+    const clearLingerTimer = () => {
+      if (lingerTimer !== null) {
+        clearTimeout(lingerTimer);
+        lingerTimer = null;
+      }
+    };
+
+    const scheduleOpen = () => {
+      if (lingerTimer !== null) return;
+      lingerTimer = setTimeout(() => {
+        lingerTimer = null;
+        if (!hasDismissed && (isNearBottom() || isIntersecting)) {
+          setIsOpen(true);
+        }
+      }, LINGER_DELAY_MS);
+    };
+
+    const syncBottomState = () => {
+      if (isNearBottom() || isIntersecting) {
+        scheduleOpen();
+      } else {
+        clearLingerTimer();
+      }
+    };
 
     // Use IntersectionObserver on the bottom sentinel
     const observer = new IntersectionObserver(
       (entries) => {
         const [entry] = entries;
-        if (entry.isIntersecting && !hasDismissed) {
-          setIsOpen(true);
-        }
+        isIntersecting = Boolean(entry?.isIntersecting);
+        syncBottomState();
       },
       {
         root: null,
@@ -54,21 +89,17 @@ export const EndScrollPopup = ({
 
     // Fallback scroll listener just in case Lenis virtualizes
     const handleScroll = () => {
-      if (hasDismissed) return;
-      const scrollHeight = document.documentElement.scrollHeight;
-      const currentScroll = window.innerHeight + window.scrollY;
-      if (currentScroll >= scrollHeight - 80) {
-        setIsOpen(true);
-      }
+      syncBottomState();
     };
 
     window.addEventListener("scroll", handleScroll, { passive: true });
 
     return () => {
-      if (el) observer.unobserve(el);
+      clearLingerTimer();
+      observer.disconnect();
       window.removeEventListener("scroll", handleScroll);
     };
-  }, [hasDismissed]);
+  }, [hasDismissed, isOpen]);
 
   const handleClose = () => {
     setIsOpen(false);

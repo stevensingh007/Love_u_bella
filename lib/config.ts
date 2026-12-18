@@ -295,9 +295,9 @@ export const siteConfig = {
       "Your beautiful smile 😊✨",
       "How you understand me without words 🥺🤍",
       "Your laugh makes my day 😂💖",
-      "you match my same freakness 😈💕",
-      "the way you say how are you ? 🌸🥹",
-      "you are my fav person 👑🥰",
+      "You match my same freakness 😈💕",
+      "The way you say how are you? 🌸🥹",
+      "You are my fav person 👑🥰",
       "Your kindness to others 🌷💫",
       "We can talk for hours 🌙💬",
     ],
@@ -311,7 +311,7 @@ export const siteConfig = {
   distance: {
     heading: "The Distance",
     description:
-      "Connecting coordinates across the Atlantic, making the space between us feel smaller.",
+      "Connecting coordinates across Europe and Asia, making the space between us feel smaller.",
     routeLabel: "Calculated Route Distance",
     unit: "km",
     heartMessage: "But our hearts? Zero.",

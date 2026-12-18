@@ -541,47 +541,22 @@ export const ObsessionSection = () => {
           </div>
         </motion.div>
 
-        {/* Content panels */}
-        <AnimatePresence mode="wait">
-          {tab === "voice" && (
-            <motion.div
-              key="voice"
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.3 }}
-              className="flex flex-col gap-4"
-            >
-              {cfg.voices.map((note, i) => (
-                <VoiceCard key={note.id} note={note} index={i} />
-              ))}
-              <p className="mt-2 text-center text-[10px] text-white/20 leading-relaxed">
-                Drop voice note files into{" "}
-                <code className="text-pink-400/40">public/media/obsession/voices/</code>
-              </p>
-            </motion.div>
-          )}
+        {/* Content panels — kept mounted in DOM so audio metadata & video preloads persist across tab switches */}
+        <div>
+          <div className={tab === "voice" ? "flex flex-col gap-4" : "hidden"}>
+            {cfg.voices.map((note, i) => (
+              <VoiceCard key={note.id} note={note} index={i} />
+            ))}
+          </div>
 
-          {tab === "video" && (
-            <motion.div
-              key="video"
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.3 }}
-            >
-              <div className="grid grid-cols-2 gap-4">
-                {cfg.videos.map((video, i) => (
-                  <ObsessionVideoCard key={video.id} video={video} index={i} />
-                ))}
-              </div>
-              <p className="mt-4 text-center text-[10px] text-white/20 leading-relaxed">
-                Drop video files into{" "}
-                <code className="text-purple-400/40">public/media/obsession/videos/</code>
-              </p>
-            </motion.div>
-          )}
-        </AnimatePresence>
+          <div className={tab === "video" ? "block" : "hidden"}>
+            <div className="grid grid-cols-2 gap-4">
+              {cfg.videos.map((video, i) => (
+                <ObsessionVideoCard key={video.id} video={video} index={i} />
+              ))}
+            </div>
+          </div>
+        </div>
       </div>
     </section>
   );

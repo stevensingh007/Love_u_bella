@@ -1,21 +1,22 @@
-const CACHE_NAME = 'connected-v1';
-const STATIC_ASSETS = [
-  '/',
-  '/manifest.json',
-  '/icons/icon-192.png',
-  '/icons/icon-512.png',
-  '/icons/apple-touch-icon.png',
-  '/icons/icon.svg',
-  '/fonts/AtelierFemmeSerif.woff2',
-  '/fonts/AtelierFemmeItalic.woff2',
-  '/fonts/AtelierFemmeScript.woff2',
+const CACHE_NAME = 'connected-v2';
+const RELATIVE_STATIC_ASSETS = [
+  './',
+  'manifest.webmanifest',
+  'icons/icon-192.png',
+  'icons/icon-512.png',
+  'icons/icon-maskable.png',
+  'icons/apple-touch-icon.png',
+  'icons/icon.svg',
 ];
+
+const getStaticAssets = () =>
+  RELATIVE_STATIC_ASSETS.map((asset) => new URL(asset, self.registration.scope).href);
 
 // Install: pre-cache critical shell assets
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(STATIC_ASSETS).catch((err) => {
+      return cache.addAll(getStaticAssets()).catch((err) => {
         console.warn('Pre-caching partial failure:', err);
       });
     })
@@ -44,28 +45,38 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
 
   // Skip non-GET and external requests
-  if (req.method !== 'GET' || !url.origin.includes(self.location.origin)) {
+  if (req.method !== 'GET' || url.origin !== self.location.origin) {
     return;
   }
 
   // Audio / Video streaming requests (range requests) — pass directly to network
-  if (req.headers.has('range') || url.pathname.match(/\.(mp4|m4a|mp3|webm)$/i)) {
+  if (req.headers.has('range') || /\.(mp4|m4a|mp3|webm)$/i.test(url.pathname)) {
     return;
   }
+
+  const canCacheResponse = (response) =>
+    Boolean(
+      response &&
+        response.status === 200 &&
+        response.status !== 206 &&
+        !req.headers.has('range')
+    );
 
   // HTML Page Navigation: Network first, fallback to cached page
   if (req.mode === 'navigate') {
     event.respondWith(
       fetch(req)
         .then((response) => {
-          if (response && response.status === 200) {
+          if (canCacheResponse(response)) {
             const copy = response.clone();
             caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
           }
           return response;
         })
         .catch(() => {
-          return caches.match(req).then((cached) => cached || caches.match('/'));
+          return caches
+            .match(req)
+            .then((cached) => cached || caches.match(self.registration.scope));
         })
     );
     return;
@@ -76,7 +87,7 @@ self.addEventListener('fetch', (event) => {
     caches.match(req).then((cachedResponse) => {
       const fetchPromise = fetch(req)
         .then((networkResponse) => {
-          if (networkResponse && networkResponse.status === 200) {
+          if (canCacheResponse(networkResponse)) {
             const responseToCache = networkResponse.clone();
             caches.open(CACHE_NAME).then((cache) => cache.put(req, responseToCache));
           }

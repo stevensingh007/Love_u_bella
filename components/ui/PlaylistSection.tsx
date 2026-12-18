@@ -2,8 +2,9 @@
 
 import { motion } from "framer-motion";
 import { Play, Pause, SkipBack, SkipForward, Disc, Volume2, VolumeX, Repeat, Heart } from "lucide-react";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { siteConfig } from "@/lib/config";
+import { musicController, type MusicPlayerState } from "./FloatingMusicPlayer";
 
 const cfg = siteConfig.playlist;
 const trackList = cfg.tracks;
@@ -16,107 +17,38 @@ const formatTime = (secs: number) => {
 };
 
 export const PlaylistSection = () => {
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [currentTrackIndex, setCurrentTrackIndex] = useState(0);
-  const [currentTime, setCurrentTime] = useState(0);
-  const [duration, setDuration] = useState<number>(trackList[0].durationSeconds);
+  const [playerState, setPlayerState] = useState<MusicPlayerState>(() =>
+    musicController.getState()
+  );
   const [isLiked, setIsLiked] = useState(false);
-  const [isMuted, setIsMuted] = useState(false);
-  const [isLooping, setIsLooping] = useState(false);
 
-  const audioRef = useRef<HTMLAudioElement | null>(null);
-  const currentTrack = trackList[currentTrackIndex];
-
-  // Initialize and switch audio source when track changes
   useEffect(() => {
-    if (!audioRef.current) return;
-    audioRef.current.src = currentTrack.src;
-    audioRef.current.load();
-    setCurrentTime(0);
+    setPlayerState(musicController.getState());
+    return musicController.subscribe(setPlayerState);
+  }, []);
 
-    if (isPlaying) {
-      audioRef.current.play().catch((err) => {
-        console.warn("Autoplay prevented or interrupted:", err);
-        setIsPlaying(false);
-      });
-    }
-  }, [currentTrackIndex]);
-
-  // Handle Play / Pause toggle
-  const togglePlayPause = () => {
-    if (!audioRef.current) return;
-    if (isPlaying) {
-      audioRef.current.pause();
-      setIsPlaying(false);
-    } else {
-      audioRef.current.play().then(() => {
-        setIsPlaying(true);
-      }).catch((err) => {
-        console.error("Audio playback error:", err);
-      });
-    }
-  };
-
-  const handleNext = () => {
-    setCurrentTrackIndex((prev) => (prev + 1) % trackList.length);
-  };
-
-  const handlePrev = () => {
-    setCurrentTrackIndex((prev) => (prev - 1 + trackList.length) % trackList.length);
-  };
+  const {
+    isPlaying,
+    trackIndex: currentTrackIndex,
+    currentTime,
+    duration,
+    isMuted,
+    isLooping,
+  } = playerState;
+  const currentTrack = trackList[currentTrackIndex];
 
   // Click on seekbar to jump in audio
   const handleSeek = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (!audioRef.current) return;
     const rect = e.currentTarget.getBoundingClientRect();
     const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
     const targetTime = ratio * (duration || currentTrack.durationSeconds);
-    audioRef.current.currentTime = targetTime;
-    setCurrentTime(targetTime);
-  };
-
-  // Toggle Mute
-  const toggleMute = () => {
-    if (!audioRef.current) return;
-    audioRef.current.muted = !isMuted;
-    setIsMuted(!isMuted);
-  };
-
-  // Toggle Loop
-  const toggleLoop = () => {
-    if (!audioRef.current) return;
-    audioRef.current.loop = !isLooping;
-    setIsLooping(!isLooping);
+    musicController.seek(targetTime);
   };
 
   const progressPercentage = duration > 0 ? (currentTime / duration) * 100 : 0;
 
   return (
     <section className="min-h-screen w-full py-32 px-4 relative z-10 pointer-events-auto flex flex-col items-center justify-center">
-      {/* Hidden Native HTML5 Audio Element */}
-      <audio
-        ref={audioRef}
-        src={currentTrack.src}
-        preload="metadata"
-        onTimeUpdate={() => {
-          if (audioRef.current) {
-            setCurrentTime(audioRef.current.currentTime);
-          }
-        }}
-        onLoadedMetadata={() => {
-          if (audioRef.current && audioRef.current.duration) {
-            setDuration(audioRef.current.duration);
-          }
-        }}
-        onEnded={() => {
-          if (!isLooping) {
-            handleNext();
-          }
-        }}
-        onError={(e) => {
-          console.error("Audio element error", e);
-        }}
-      />
 
       <div className="max-w-4xl w-full text-center mb-16">
         <h2 className="text-4xl sm:text-5xl font-bold mb-4 tracking-tight text-white">
@@ -222,7 +154,7 @@ export const PlaylistSection = () => {
         {/* Media Controls Dashboard */}
         <div className="flex items-center justify-between w-full px-2 mb-6 relative z-10">
           <button
-            onClick={toggleLoop}
+            onClick={musicController.toggleLoop}
             className={`p-2 transition-colors ${isLooping ? "text-accent" : "text-neutral-500 hover:text-white"}`}
             title={isLooping ? "Looping active" : "Enable loop"}
           >
@@ -231,14 +163,14 @@ export const PlaylistSection = () => {
 
           <div className="flex items-center gap-6">
             <button
-              onClick={handlePrev}
+              onClick={musicController.prevTrack}
               className="p-2.5 text-neutral-300 hover:text-white transition-colors active:scale-95 transform"
               title="Previous song"
             >
               <SkipBack className="w-5 h-5 fill-current" />
             </button>
             <button
-              onClick={togglePlayPause}
+              onClick={musicController.togglePlay}
               className="p-4 bg-white text-black rounded-full hover:scale-105 transition-transform shadow-lg active:scale-95 flex items-center justify-center cursor-pointer"
               title={isPlaying ? "Pause" : "Play"}
             >
@@ -249,7 +181,7 @@ export const PlaylistSection = () => {
               )}
             </button>
             <button
-              onClick={handleNext}
+              onClick={musicController.nextTrack}
               className="p-2.5 text-neutral-300 hover:text-white transition-colors active:scale-95 transform"
               title="Next song"
             >
@@ -258,7 +190,7 @@ export const PlaylistSection = () => {
           </div>
 
           <button
-            onClick={toggleMute}
+            onClick={musicController.toggleMute}
             className={`p-2 transition-colors ${isMuted ? "text-accent" : "text-neutral-500 hover:text-white"}`}
             title={isMuted ? "Unmute" : "Mute"}
           >
@@ -271,10 +203,7 @@ export const PlaylistSection = () => {
           {trackList.map((track, i) => (
             <button
               key={i}
-              onClick={() => {
-                setCurrentTrackIndex(i);
-                setIsPlaying(true);
-              }}
+              onClick={() => musicController.selectTrack(i, true)}
               className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-left transition-all ${
                 i === currentTrackIndex
                   ? "bg-white/[0.08] border border-white/10"

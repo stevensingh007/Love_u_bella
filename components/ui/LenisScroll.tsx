@@ -7,25 +7,27 @@ import Lenis from "@studio-freight/lenis";
 export const LenisScroll = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     const lenis = new Lenis({
-      duration: 1.1,
-      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+      lerp: 0.18,
       orientation: "vertical",
       gestureOrientation: "vertical",
       smoothWheel: true,
-      wheelMultiplier: 0.85,
-      touchMultiplier: 1.0,
+      wheelMultiplier: 1.0,
+      touchMultiplier: 1.2,
       infinite: false,
     });
 
-    // Use a single shared RAF loop (no duplication)
-    let rafId: number;
+    // Use a single shared RAF loop with clean teardown
+    let rafId = 0;
+    let isDestroyed = false;
     function raf(time: number) {
+      if (isDestroyed) return;
       lenis.raf(time);
       rafId = requestAnimationFrame(raf);
     }
     rafId = requestAnimationFrame(raf);
 
     return () => {
+      isDestroyed = true;
       cancelAnimationFrame(rafId);
       lenis.destroy();
     };

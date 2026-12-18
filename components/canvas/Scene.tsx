@@ -51,13 +51,13 @@ export default function Scene() {
   return (
     <Canvas
       shadows="soft"             // Soft shadows — beautiful, optimised vs hard shadows
-      dpr={[1, 2]}               // Full retina quality
+      dpr={[1, 1.5]}             // Cap DPR for smoother frame rate on high-DPI displays
       gl={{
         antialias: true,
         powerPreference: "high-performance",
         alpha: false,
         stencil: false,
-        logarithmicDepthBuffer: true,
+        logarithmicDepthBuffer: false,
         toneMapping: THREE.ACESFilmicToneMapping,  // Cinematic tone mapping
         toneMappingExposure: 1.2,
       }}
