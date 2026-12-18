@@ -66,35 +66,43 @@ const FadeImage = ({
   );
 };
 
-// ─── Video Thumbnail (Metadata Preview + Hover Play Only) ──────
+// ─── Video Thumbnail (Viewport-Aware Smooth Motion) ────────────
 const VideoThumbnail = ({ src, pauseAll }: { src: string; pauseAll: boolean }) => {
+  const containerRef = useRef<HTMLDivElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [hasError, setHasError] = useState(false);
+  const [inView, setInView] = useState(false);
 
   useEffect(() => {
-    if (pauseAll && videoRef.current) {
-      videoRef.current.pause();
+    const el = containerRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      ([entry]) => setInView(entry.isIntersecting),
+      { threshold: 0.2 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const v = videoRef.current;
+    if (!v || hasError) return;
+    if (inView && !pauseAll) {
+      v.play().catch(() => {});
+    } else {
+      v.pause();
     }
-  }, [pauseAll]);
+  }, [inView, pauseAll, hasError]);
 
   return (
     <div
+      ref={containerRef}
       className="w-full h-full relative flex items-center justify-center bg-gradient-to-tr from-[#120a26] via-[#1a0e38] to-[#0c081a] overflow-hidden"
-      onMouseEnter={() => {
-        if (!pauseAll && videoRef.current && !hasError) {
-          videoRef.current.play().catch(() => {});
-        }
-      }}
-      onMouseLeave={() => {
-        if (videoRef.current && !hasError) {
-          videoRef.current.pause();
-        }
-      }}
     >
       {!hasError ? (
         <video
           ref={videoRef}
-          src={`${src}#t=0.5`}
+          src={src}
           muted
           loop
           playsInline

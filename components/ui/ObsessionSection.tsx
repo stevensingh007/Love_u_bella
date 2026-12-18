@@ -275,6 +275,30 @@ const ObsessionVideoCard = ({
 }) => {
   const [error, setError] = useState(false);
   const [modal, setModal] = useState(false);
+  const [inView, setInView] = useState(false);
+  const cardRef = useRef<HTMLDivElement | null>(null);
+  const thumbVideoRef = useRef<HTMLVideoElement | null>(null);
+
+  useEffect(() => {
+    const el = cardRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      ([entry]) => setInView(entry.isIntersecting),
+      { threshold: 0.2 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const v = thumbVideoRef.current;
+    if (!v || error) return;
+    if (inView && !modal) {
+      v.play().catch(() => {});
+    } else {
+      v.pause();
+    }
+  }, [inView, modal, error]);
 
   const closeModal = () => setModal(false);
 
@@ -291,6 +315,7 @@ const ObsessionVideoCard = ({
   return (
     <>
       <motion.div
+        ref={cardRef}
         initial={{ opacity: 0, scale: 0.95 }}
         whileInView={{ opacity: 1, scale: 1 }}
         viewport={{ once: true }}
@@ -305,10 +330,11 @@ const ObsessionVideoCard = ({
         }}
         whileHover={{ scale: error ? 1 : 1.02 }}
       >
-        {/* Thumbnail video (metadata first-frame preview, no background autoplay decoding) */}
+        {/* Thumbnail video (plays smoothly while visible in viewport, pauses off-screen or in modal) */}
         {!error && (
           <video
-            src={`${video.src}#t=0.5`}
+            ref={thumbVideoRef}
+            src={video.src}
             className="absolute inset-0 w-full h-full object-cover"
             playsInline
             muted
