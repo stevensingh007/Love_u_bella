@@ -107,7 +107,7 @@ export const siteConfig = {
   gallery: {
     heading: "Love to Do",
     description:
-      "Procedurally generated representations of our most treasured milestones. Click to view details.",
+      "Little rituals and favorite moments we share across the miles. Click to view details.",
     memories: [
       {
         title: "Late Night Stargazing",
@@ -115,7 +115,7 @@ export const siteConfig = {
         location: "Virtual FaceTime Session",
         caption:
           "Even through our screens, we watched the same stars fall, wishing for the day we wouldn't have to look at them alone.",
-        style: "constellation",                          // Options: "constellation" | "sunset" | "waveform" | "pulse"
+        image: `${basePath}/media/gallery/stargazing.jpg`,
       },
       {
         title: "The Sunset Countdowns",
@@ -123,7 +123,7 @@ export const siteConfig = {
         location: "Every Afternoon",
         caption:
           "We started sending photos of our sunsets. Same sun, different horizons, drawing us closer.",
-        style: "sunset",
+        image: `${basePath}/media/gallery/sunset.jpg`,
       },
       {
         title: "Coffee & Commutes",
@@ -131,7 +131,7 @@ export const siteConfig = {
         location: "Early Morning Calls",
         caption:
           "Drinking our morning coffee together while navigating our separate daily commutes.",
-        style: "waveform",
+        image: `${basePath}/media/gallery/coffee-commutes.jpg`,
       },
       {
         title: "Midnight Movie Nights",
@@ -139,7 +139,7 @@ export const siteConfig = {
         location: "Cozy Blankets & Call",
         caption:
           "Syncing our favorite anime and movies, laughing at the silly moments, and staying up way too late together.",
-        style: "pulse",
+        image: `${basePath}/media/gallery/movie-nights.jpg`,
       },
     ],
   },
