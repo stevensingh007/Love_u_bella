@@ -1,7 +1,7 @@
 "use client";
 
 import { Canvas, useFrame } from "@react-three/fiber";
-import { Suspense, useRef } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { Bedroom } from "./Bedroom";
 import { Stars } from "./Stars";
 import { Earth } from "./Earth";
@@ -48,6 +48,20 @@ const CameraController = () => {
 };
 
 export default function Scene() {
+  const [isVisible, setIsVisible] = useState(true);
+
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      setIsVisible(!document.hidden);
+    };
+
+    handleVisibilityChange();
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
+  }, []);
+
   return (
     <Canvas
       shadows="soft"             // Soft shadows — beautiful, optimised vs hard shadows
@@ -61,7 +75,7 @@ export default function Scene() {
         toneMapping: THREE.ACESFilmicToneMapping,  // Cinematic tone mapping
         toneMappingExposure: 1.2,
       }}
-      frameloop="always"
+      frameloop={isVisible ? "always" : "demand"}
       performance={{ min: 0.6 }}  // Auto-degrades DPR if FPS drops below ~36
     >
       <color attach="background" args={["#04030f"]} />

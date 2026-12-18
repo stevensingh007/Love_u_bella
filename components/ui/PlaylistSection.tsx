@@ -1,6 +1,6 @@
 "use client";
 
-import { motion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import { Play, Pause, SkipBack, SkipForward, Disc, Volume2, VolumeX, Repeat, Heart } from "lucide-react";
 import { useState, useEffect } from "react";
 import { siteConfig } from "@/lib/config";
@@ -132,6 +132,20 @@ export const PlaylistSection = () => {
             </button>
           </div>
           <p className="text-sm text-neutral-400 font-sans">{currentTrack.artist}</p>
+          <div className="min-h-[2.75rem] mt-2.5 flex items-center justify-center px-2">
+            <AnimatePresence mode="wait">
+              <motion.p
+                key={currentTrackIndex}
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                transition={{ duration: 0.25, ease: "easeOut" }}
+                className="text-xs italic text-neutral-300/80 font-sans leading-relaxed max-w-xs"
+              >
+                &ldquo;{currentTrack.note}&rdquo;
+              </motion.p>
+            </AnimatePresence>
+          </div>
         </div>
 
         {/* Progress Slider bar (Seekable) */}

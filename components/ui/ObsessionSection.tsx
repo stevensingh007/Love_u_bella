@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useEffect, useMemo } from "react";
+import { useRef, useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { siteConfig } from "@/lib/config";
 
@@ -20,65 +20,73 @@ interface ObsessionVideo {
   src: string;
 }
 
-// ─── Waveform bars ────────────────────────────────────────────
-// Heights and animation durations are memoized once per mount so
-// they never re-randomize on re-render (fixes the stutter bug).
+// ─── Deterministic Waveform Bars (scrubbable, GPU-only pulse) ─
+// Precomputed normalized heights (0.18..1.0) so SSR & client match
+// with zero randomness and zero layout thrashing while playing.
+const WAVEFORM_HEIGHTS = [
+  0.32, 0.56, 0.42, 0.78, 0.64, 0.92, 0.52, 0.36,
+  0.74, 0.96, 0.68, 0.48, 0.84, 0.58, 0.38, 0.88,
+  1.0,  0.62, 0.44, 0.82, 0.72, 0.34, 0.66, 0.9,
+  0.54, 0.4,  0.76, 0.6,  0.46, 0.8,  0.5,  0.3,
+];
+
 const WaveformBars = ({
   playing,
-  barCount = 32,
+  progress,
+  onSeek,
+  seekRef,
+  loaded,
 }: {
   playing: boolean;
-  barCount?: number;
+  progress: number;
+  onSeek: (e: React.MouseEvent<HTMLDivElement>) => void;
+  seekRef: React.RefObject<HTMLDivElement>;
+  loaded: boolean;
 }) => {
-  // Stable random values — computed once, never change
-  const bars = useMemo(
-    () =>
-      Array.from({ length: barCount }, () => ({
-        baseH: Math.random() * 0.65 + 0.15,
-        midH: Math.random() * 0.7 + 0.2,
-        lowH: Math.random() * 0.5 + 0.1,
-        dur: 0.4 + Math.random() * 0.45,
-      })),
-    [barCount]
-  );
+  const clamped = Math.max(0, Math.min(1, progress));
+  const barCount = WAVEFORM_HEIGHTS.length;
 
   return (
-    <div className="flex items-center gap-[2px] h-8">
-      {bars.map((b, i) => (
-        <motion.div
-          key={i}
-          className="rounded-full"
-          style={{
-            width: 2,
-            background: playing
-              ? `hsl(${310 + (i / barCount) * 60}, 80%, 70%)`
-              : "rgba(255,255,255,0.18)",
-          }}
-          animate={
-            playing
-              ? {
-                  height: [
-                    `${b.baseH * 32}px`,
-                    `${b.midH * 32}px`,
-                    `${b.lowH * 32}px`,
-                    `${b.baseH * 32}px`,
-                  ],
-                }
-              : { height: `${b.baseH * 16}px` }
-          }
-          transition={
-            playing
-              ? {
-                  repeat: Infinity,
-                  repeatType: "mirror",
-                  duration: b.dur,          // stable, not re-randomized
-                  delay: i * 0.015,
-                  ease: "easeInOut",
-                }
-              : { duration: 0.4 }
-          }
-        />
-      ))}
+    <div
+      ref={seekRef}
+      onClick={onSeek}
+      role="slider"
+      aria-label="Audio progress"
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={Math.round(clamped * 100)}
+      tabIndex={0}
+      className="relative flex items-center justify-between gap-[3px] h-11 px-1 cursor-pointer select-none group rounded-lg"
+      style={{ background: "rgba(255,255,255,0.02)" }}
+    >
+      {WAVEFORM_HEIGHTS.map((h, i) => {
+        const barRatio = (i + 0.5) / barCount;
+        const filled = barRatio <= clamped;
+        const heightPx = Math.round(h * 34);
+        const pulseDur = 0.75 + (i % 5) * 0.14;
+        const pulseDelay = (i % 7) * 0.08;
+
+        return (
+          <span
+            key={i}
+            className="flex-1 min-w-[2px] max-w-[5px] rounded-full transition-opacity duration-150"
+            style={{
+              height: `${heightPx}px`,
+              transformOrigin: "center",
+              background: filled
+                ? "linear-gradient(180deg, #f472b6 0%, #ec4899 55%, #a855f7 100%)"
+                : loaded
+                ? "rgba(255,255,255,0.18)"
+                : "rgba(255,255,255,0.1)",
+              opacity: filled ? 1 : playing ? 0.55 : 0.75,
+              animation: playing
+                ? `waveformPulse ${pulseDur}s ease-in-out ${pulseDelay}s infinite alternate`
+                : "none",
+              willChange: playing ? "transform, opacity" : "auto",
+            }}
+          />
+        );
+      })}
     </div>
   );
 };
@@ -223,29 +231,16 @@ const VoiceCard = ({ note, index }: { note: VoiceNote; index: number }) => {
           </div>
         </div>
 
-        {/* Waveform */}
-        <WaveformBars playing={playing} barCount={36} />
-
-        {/* Seek bar + timestamp */}
+        {/* Scrubbable Waveform + timestamp */}
         <div className="flex flex-col gap-1.5">
-          <div
-            ref={seekRef}
-            onClick={handleSeek}
-            className="w-full h-1 rounded-full overflow-hidden cursor-pointer"
-            style={{ background: "rgba(255,255,255,0.08)" }}
-          >
-            <motion.div
-              className="h-full rounded-full"
-              style={{
-                background: playing
-                  ? "linear-gradient(90deg, #ec4899, #a855f7)"
-                  : "rgba(255,255,255,0.25)",
-              }}
-              animate={{ width: `${progress * 100}%` }}
-              transition={{ duration: 0.1 }}
-            />
-          </div>
-          <div className="flex justify-between">
+          <WaveformBars
+            playing={playing}
+            progress={progress}
+            onSeek={handleSeek}
+            seekRef={seekRef}
+            loaded={loaded}
+          />
+          <div className="flex justify-between px-1">
             <span className="text-[10px] text-white/30 font-mono">{fmt(currentTime)}</span>
             <span className="text-[10px] text-white/30 font-mono">
               {loaded ? fmt(totalDuration) : "—:——"}
@@ -404,8 +399,9 @@ const ObsessionVideoCard = ({
               />
               <button
                 onClick={closeModal}
-                className="absolute top-3 right-3 w-8 h-8 rounded-full flex items-center justify-center text-white/70 hover:text-white transition-colors"
+                className="absolute top-3 right-3 w-8 h-8 rounded-full flex items-center justify-center text-white/70 hover:text-white transition-[color,transform] duration-150 active:scale-95"
                 style={{ background: "rgba(0,0,0,0.5)", backdropFilter: "blur(8px)" }}
+                aria-label="Close video modal"
               >
                 ✕
               </button>
@@ -429,6 +425,12 @@ export const ObsessionSection = () => {
 
   return (
     <section className="relative w-full py-28 px-4 sm:px-6 overflow-hidden">
+      <style>{`
+        @keyframes waveformPulse {
+          0% { transform: scaleY(0.78); opacity: 0.72; }
+          100% { transform: scaleY(1.12); opacity: 1; }
+        }
+      `}</style>
       {/* Background atmosphere */}
       <div className="absolute inset-0 pointer-events-none">
         <div
@@ -514,7 +516,7 @@ export const ObsessionSection = () => {
               <button
                 key={t.key}
                 onClick={() => setTab(t.key)}
-                className="relative px-5 py-2 rounded-full text-xs font-medium tracking-wide transition-colors duration-200"
+                className="relative px-5 py-2 rounded-full text-xs font-medium tracking-wide transition-[color,transform] duration-200 active:scale-95"
                 style={{
                   color: tab === t.key ? "#fff" : "rgba(255,255,255,0.4)",
                 }}

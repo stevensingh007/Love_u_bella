@@ -18,6 +18,54 @@ interface MomentItem {
   tag?: string;
 }
 
+// ─── Image with dark shimmer placeholder & smooth fade-in ─────
+const FadeImage = ({
+  src,
+  alt,
+  className = "",
+  onError,
+}: {
+  src: string;
+  alt: string;
+  className?: string;
+  onError?: () => void;
+}) => {
+  const [loaded, setLoaded] = useState(false);
+  const imgRef = useRef<HTMLImageElement | null>(null);
+
+  useEffect(() => {
+    setLoaded(false);
+    if (imgRef.current?.complete && imgRef.current.naturalWidth > 0) {
+      setLoaded(true);
+    }
+  }, [src]);
+
+  return (
+    <>
+      {!loaded && (
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-white/[0.04] animate-pulse pointer-events-none"
+        />
+      )}
+      <img
+        ref={imgRef}
+        src={src}
+        alt={alt}
+        loading="lazy"
+        onLoad={() => setLoaded(true)}
+        onError={() => {
+          setLoaded(true);
+          onError?.();
+        }}
+        className={`${className} transition-[opacity,transform] duration-500 ${
+          loaded ? "opacity-100" : "opacity-0"
+        }`}
+      />
+    </>
+  );
+};
+
 // ─── Video Thumbnail (Metadata Preview + Hover Play Only) ──────
 const VideoThumbnail = ({ src, pauseAll }: { src: string; pauseAll: boolean }) => {
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -74,6 +122,29 @@ export const MomentsSection = () => {
   const [selectedItem, setSelectedItem] = useState<MomentItem | null>(null);
   const [brokenImages, setBrokenImages] = useState<Record<string, boolean>>({});
   const [mounted, setMounted] = useState(false);
+  const touchStartX = useRef<number | null>(null);
+  const touchStartY = useRef<number | null>(null);
+
+  const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+    const touch = e.touches[0];
+    if (!touch) return;
+    touchStartX.current = touch.clientX;
+    touchStartY.current = touch.clientY;
+  };
+
+  const handleTouchEnd = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (touchStartX.current === null || touchStartY.current === null) return;
+    const touch = e.changedTouches[0];
+    if (!touch) return;
+    const dx = touch.clientX - touchStartX.current;
+    const dy = touch.clientY - touchStartY.current;
+    touchStartX.current = null;
+    touchStartY.current = null;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) {
+      if (dx > 0) handlePrevItem();
+      else handleNextItem();
+    }
+  };
 
   useEffect(() => {
     setMounted(true);
@@ -160,7 +231,7 @@ export const MomentsSection = () => {
       <div className="flex items-center gap-2 mb-14 bg-white/[0.03] border border-white/[0.08] p-1.5 rounded-full backdrop-blur-md">
         <button
           onClick={() => setActiveFilter("all")}
-          className={`px-5 py-2 rounded-full text-xs font-medium tracking-wider uppercase transition-all ${
+          className={`px-5 py-2 rounded-full text-xs font-medium tracking-wider uppercase transition-[color,background-color,box-shadow,transform] duration-200 active:scale-95 ${
             activeFilter === "all"
               ? "bg-accent text-white shadow-[0_0_20px_rgba(255,92,168,0.4)]"
               : "text-neutral-400 hover:text-white"
@@ -170,7 +241,7 @@ export const MomentsSection = () => {
         </button>
         <button
           onClick={() => setActiveFilter("photo")}
-          className={`flex items-center gap-1.5 px-5 py-2 rounded-full text-xs font-medium tracking-wider uppercase transition-all ${
+          className={`flex items-center gap-1.5 px-5 py-2 rounded-full text-xs font-medium tracking-wider uppercase transition-[color,background-color,box-shadow,transform] duration-200 active:scale-95 ${
             activeFilter === "photo"
               ? "bg-accent text-white shadow-[0_0_20px_rgba(255,92,168,0.4)]"
               : "text-neutral-400 hover:text-white"
@@ -181,7 +252,7 @@ export const MomentsSection = () => {
         </button>
         <button
           onClick={() => setActiveFilter("video")}
-          className={`flex items-center gap-1.5 px-5 py-2 rounded-full text-xs font-medium tracking-wider uppercase transition-all ${
+          className={`flex items-center gap-1.5 px-5 py-2 rounded-full text-xs font-medium tracking-wider uppercase transition-[color,background-color,box-shadow,transform] duration-200 active:scale-95 ${
             activeFilter === "video"
               ? "bg-accent text-white shadow-[0_0_20px_rgba(255,92,168,0.4)]"
               : "text-neutral-400 hover:text-white"
@@ -214,11 +285,11 @@ export const MomentsSection = () => {
                 {isVideo ? (
                   <VideoThumbnail src={item.src} pauseAll={Boolean(selectedItem)} />
                 ) : !isBroken ? (
-                  <img
+                  <FadeImage
                     src={item.src}
                     alt={item.title}
                     onError={() => handleImageError(item.id)}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                    className="w-full h-full object-cover group-hover:scale-105"
                   />
                 ) : (
                   // Fallback artistic placeholder if file not uploaded yet
@@ -278,7 +349,11 @@ export const MomentsSection = () => {
         createPortal(
           <AnimatePresence>
             {selectedItem && (
-              <div className="fixed inset-0 z-[100] flex items-center justify-center px-4 overflow-hidden">
+              <div
+                className="fixed inset-0 z-[100] flex items-center justify-center px-4 overflow-hidden"
+                onTouchStart={handleTouchStart}
+                onTouchEnd={handleTouchEnd}
+              >
                 {/* Solid scrim backdrop avoids GPU blur contention over WebGL + HD video */}
                 <motion.div
                   initial={{ opacity: 0 }}
@@ -305,7 +380,7 @@ export const MomentsSection = () => {
                   {/* Close Button */}
                   <button
                     onClick={() => setSelectedItem(null)}
-                    className="absolute top-4 right-4 z-20 w-9 h-9 rounded-full bg-black/60 border border-white/20 flex items-center justify-center text-neutral-300 hover:text-white hover:bg-black/90 transition-colors"
+                    className="absolute top-4 right-4 z-20 w-9 h-9 rounded-full bg-black/60 border border-white/20 flex items-center justify-center text-neutral-300 hover:text-white hover:bg-black/90 transition-[color,background-color,transform] duration-150 active:scale-95"
                     aria-label="Close modal"
                   >
                     <X className="w-4 h-4" />
@@ -314,7 +389,7 @@ export const MomentsSection = () => {
                   {/* Prev Button */}
                   <button
                     onClick={handlePrevItem}
-                    className="absolute left-3 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-black/60 hover:bg-black/85 border border-white/20 flex items-center justify-center text-white/80 hover:text-white transition-all active:scale-90 shadow-lg"
+                    className="absolute left-3 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-black/60 hover:bg-black/85 border border-white/20 flex items-center justify-center text-white/80 hover:text-white transition-[color,background-color,transform] duration-150 active:scale-95 shadow-lg"
                     aria-label="Previous item"
                   >
                     <ChevronLeft className="w-5 h-5" />
@@ -323,7 +398,7 @@ export const MomentsSection = () => {
                   {/* Next Button */}
                   <button
                     onClick={handleNextItem}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-black/60 hover:bg-black/85 border border-white/20 flex items-center justify-center text-white/80 hover:text-white transition-all active:scale-90 shadow-lg"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-black/60 hover:bg-black/85 border border-white/20 flex items-center justify-center text-white/80 hover:text-white transition-[color,background-color,transform] duration-150 active:scale-95 shadow-lg"
                     aria-label="Next item"
                   >
                     <ChevronRight className="w-5 h-5" />
@@ -342,7 +417,8 @@ export const MomentsSection = () => {
                         className="w-full max-h-[65vh] object-contain bg-black"
                       />
                     ) : !brokenImages[selectedItem.id] ? (
-                      <img
+                      <FadeImage
+                        key={selectedItem.src}
                         src={selectedItem.src}
                         alt={selectedItem.title}
                         className="w-full max-h-[65vh] object-contain"

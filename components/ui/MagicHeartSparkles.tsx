@@ -31,6 +31,8 @@ export const MagicHeartSparkles = () => {
   const animFrameRef = useRef<number | null>(null);
   const isHoldingH = useRef(false);
   const mousePos = useRef({ x: 0, y: 0 });
+  const burstUntilRef = useRef(0);
+  const burstFrameRef = useRef(0);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -143,6 +145,28 @@ export const MagicHeartSparkles = () => {
       }
     };
 
+    const spawnBurstHearts = (count = 3) => {
+      for (let i = 0; i < count; i++) {
+        const originX = canvas.width * (0.2 + Math.random() * 0.6);
+        const originY = canvas.height - Math.random() * 24;
+        const maxLife = Math.floor(Math.random() * 45) + 75;
+        particlesRef.current.push({
+          x: originX,
+          y: originY,
+          vx: (Math.random() - 0.5) * 1.8,
+          vy: -(Math.random() * 4.2 + 3.2),
+          size: Math.random() * 8 + 7,
+          color: COLORS[Math.floor(Math.random() * COLORS.length)],
+          alpha: 1,
+          rotation: (Math.random() - 0.5) * 0.6,
+          vRot: (Math.random() - 0.5) * 0.06,
+          type: Math.random() > 0.2 ? "heart" : "sparkle",
+          life: maxLife,
+          maxLife,
+        });
+      }
+    };
+
     const loop = () => {
       if (!ctx || !canvas) return;
       ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -150,6 +174,15 @@ export const MagicHeartSparkles = () => {
       // If holding 'H', continuously spawn at mouse position
       if (isHoldingH.current) {
         spawnParticles(mousePos.current.x, mousePos.current.y, 2);
+      }
+
+      // If a heart burst is active, emit rising hearts from bottom/center
+      const isBursting = performance.now() < burstUntilRef.current;
+      if (isBursting) {
+        burstFrameRef.current += 1;
+        if (burstFrameRef.current % 3 === 0) {
+          spawnBurstHearts(2);
+        }
       }
 
       const list = particlesRef.current;
@@ -176,7 +209,7 @@ export const MagicHeartSparkles = () => {
         }
       }
 
-      if (list.length > 0 || isHoldingH.current) {
+      if (list.length > 0 || isHoldingH.current || performance.now() < burstUntilRef.current) {
         animFrameRef.current = requestAnimationFrame(loop);
       } else {
         animFrameRef.current = null;
@@ -212,10 +245,20 @@ export const MagicHeartSparkles = () => {
       }
     };
 
+    const handleHeartBurst = () => {
+      burstUntilRef.current = performance.now() + 2000;
+      burstFrameRef.current = 0;
+      spawnBurstHearts(10);
+      if (!animFrameRef.current) {
+        loop();
+      }
+    };
+
     window.addEventListener("pointerdown", handlePointerDown, { passive: true });
     window.addEventListener("pointermove", handlePointerMove, { passive: true });
     window.addEventListener("keydown", handleKeyDown);
     window.addEventListener("keyup", handleKeyUp);
+    window.addEventListener("love:heart-burst", handleHeartBurst);
 
     return () => {
       window.removeEventListener("resize", resize);
@@ -223,6 +266,7 @@ export const MagicHeartSparkles = () => {
       window.removeEventListener("pointermove", handlePointerMove);
       window.removeEventListener("keydown", handleKeyDown);
       window.removeEventListener("keyup", handleKeyUp);
+      window.removeEventListener("love:heart-burst", handleHeartBurst);
       if (animFrameRef.current) {
         cancelAnimationFrame(animFrameRef.current);
       }
