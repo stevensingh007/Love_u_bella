@@ -23,13 +23,39 @@ import { siteConfig } from "@/lib/config";
 
 export const Overlay = () => {
   const [showSecret, setShowSecret] = useState(false);
+  const [secretSource, setSecretSource] = useState<"footer" | "eyes">("footer");
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
     setMounted(true);
+
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("secret")?.toLowerCase() === "eyes") {
+      setSecretSource("eyes");
+      const timer = setTimeout(() => {
+        window.dispatchEvent(new CustomEvent("love:heart-burst"));
+        setShowSecret(true);
+      }, 700);
+      return () => clearTimeout(timer);
+    }
   }, []);
 
+  useEffect(() => {
+    if (!showSecret) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setShowSecret(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = prev;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [showSecret]);
+
   const handleSecretClick = () => {
+    setSecretSource("footer");
     window.dispatchEvent(new CustomEvent("love:heart-burst"));
     setShowSecret((prev) => !prev);
   };
@@ -129,14 +155,17 @@ export const Overlay = () => {
                   </div>
 
                   <p className="text-[10px] uppercase tracking-[0.2em] text-accent/80 mb-2">
-                    You found a secret
+                    {secretSource === "eyes" ? "Secret link unlocked" : "You found a secret"}
                   </p>
                   <h3 className="text-lg font-semibold text-white mb-2">
-                    P.S. Still choosing you.
+                    {secretSource === "eyes"
+                      ? "The most beautiful eyes 👀"
+                      : "P.S. Still choosing you."}
                   </h3>
                   <p className="text-sm text-neutral-300 font-light leading-relaxed mb-5">
-                    Out of every place in the world and every timeline we could have lived in,
-                    I&apos;m endlessly grateful it brought me to you.
+                    {secretSource === "eyes"
+                      ? "I could get lost in your eyes forever. Out of every place in the world, looking at you is still my favorite view."
+                      : "Out of every place in the world and every timeline we could have lived in, I'm endlessly grateful it brought me to you."}
                   </p>
 
                   <button
