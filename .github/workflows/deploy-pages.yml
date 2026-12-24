@@ -35,7 +35,7 @@ jobs:
           GITHUB_PAGES: "true"
           NEXT_PUBLIC_BASE_PATH: "/Love_u_bella"
         run: |
-          rm -rf app/api
+          rm -rf app/api app/stats
           npm run build
 
       - name: Add .nojekyll

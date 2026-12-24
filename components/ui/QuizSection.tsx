@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useState } from "react";
 import { Heart, Sparkles } from "lucide-react";
 import { siteConfig } from "@/lib/config";
+import { trackEvent } from "@/components/analytics/ActivityTracker";
 
 const cfg = siteConfig.quiz;
 
@@ -15,6 +16,7 @@ export const QuizSection = () => {
   // Dynamic runaway dodge logic on hover or click
   const handleNoInteraction = () => {
     setNoClickCount((prev) => prev + 1);
+    trackEvent("quiz_no_click");
     
     // Pick a new random offset within card bounds so it runs away but stays on-screen
     const randomX = (Math.random() - 0.5) * 220;
@@ -102,7 +104,10 @@ export const QuizSection = () => {
                   animate={{ scale: yesScale }}
                   whileHover={{ scale: yesScale * 1.05 }}
                   whileTap={{ scale: yesScale * 0.95 }}
-                  onClick={() => setIsAnsweredYes(true)}
+                  onClick={() => {
+                    trackEvent("quiz_yes_click");
+                    setIsAnsweredYes(true);
+                  }}
                   className="px-8 py-3.5 rounded-full bg-[#1b1033] border border-accent/40 text-white font-sans text-xs tracking-[0.15em] uppercase font-semibold hover:border-accent hover:shadow-[0_0_25px_rgba(255,92,168,0.4)] transition-colors duration-300 relative z-20"
                 >
                   <span className="flex items-center gap-2">

@@ -85,6 +85,25 @@ async function run() {
     console.log("PASS e) POST /api/bucket-list invalid payload -> 400");
   }
 
+  // f) GET /api/track, POST /api/track, and GET /stats
+  {
+    const resPost = await fetch(`${BASE_URL}/api/track`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ type: "button", event: "smoke_test_btn" }),
+    });
+    assert.equal(resPost.status, 200, `POST /api/track expected 200, got ${resPost.status}`);
+
+    const resGet = await fetch(`${BASE_URL}/api/track`);
+    assert.equal(resGet.status, 200, `GET /api/track expected 200, got ${resGet.status}`);
+    const stats = await resGet.json();
+    assert.ok(stats.buttonCounts?.smoke_test_btn >= 1, "GET /api/track missing smoke_test_btn count");
+
+    const resStats = await fetch(`${BASE_URL}/stats`);
+    assert.equal(resStats.status, 200, `GET /stats expected 200, got ${resStats.status}`);
+    console.log("PASS f) /api/track & /stats");
+  }
+
   console.log("All smoke tests passed!");
 }
 

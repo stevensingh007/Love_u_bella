@@ -1,7 +1,9 @@
 import type { Metadata, Viewport } from "next";
+import Script from "next/script";
 import { Inter, Playfair_Display, Caveat, Cormorant_Garamond } from "next/font/google";
 import { siteConfig } from "@/lib/config";
 import { PwaProvider } from "@/components/pwa/PwaProvider";
+import { ActivityTracker } from "@/components/analytics/ActivityTracker";
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
@@ -92,6 +94,12 @@ export default function RootLayout({
       <body className="bg-midnight text-white antialiased">
         {children}
         <PwaProvider />
+        <ActivityTracker />
+        {process.env.NEXT_PUBLIC_CLARITY_ID && (
+          <Script id="ms-clarity" strategy="afterInteractive">
+            {`(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window, document, "clarity", "script", "${process.env.NEXT_PUBLIC_CLARITY_ID}");`}
+          </Script>
+        )}
       </body>
     </html>
   );
