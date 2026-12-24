@@ -15,12 +15,38 @@ const cormorant = Cormorant_Garamond({
 });
 
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
+const siteOrigin =
+  process.env.GITHUB_PAGES === "true"
+    ? "https://stevensingh007.github.io/Love_u_bella"
+    : "https://foryou-alwaysbella.vercel.app";
+const ogImageUrl = `${siteOrigin}/og-preview.jpg`;
 
 export const metadata: Metadata = {
   title: siteConfig.meta.siteTitle,
   description: siteConfig.meta.siteDescription,
   applicationName: "Connected Always",
   manifest: `${basePath}/manifest.webmanifest`,
+  openGraph: {
+    title: siteConfig.meta.siteTitle,
+    description: siteConfig.meta.siteDescription,
+    url: siteOrigin,
+    siteName: siteConfig.meta.siteTitle,
+    type: "website",
+    images: [
+      {
+        url: ogImageUrl,
+        width: 1200,
+        height: 675,
+        alt: siteConfig.meta.siteTitle,
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: siteConfig.meta.siteTitle,
+    description: siteConfig.meta.siteDescription,
+    images: [ogImageUrl],
+  },
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
