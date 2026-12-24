@@ -30,8 +30,14 @@ yarn-error.log*
 # Vercel
 .vercel
 
+# Local bucket list data
+.data/
+
 # TypeScript
 *.tsbuildinfo
 next-env.d.ts
 
 .vercel
+
+# Local bucket list data
+.data/

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'connected-v2';
+const CACHE_NAME = 'connected-v3';
 const RELATIVE_STATIC_ASSETS = [
   './',
   'manifest.webmanifest',
@@ -44,8 +44,12 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   const url = new URL(req.url);
 
-  // Skip non-GET and external requests
-  if (req.method !== 'GET' || url.origin !== self.location.origin) {
+  // Skip non-GET, external requests, and all /api/ routes
+  if (
+    req.method !== 'GET' ||
+    url.origin !== self.location.origin ||
+    url.pathname.includes('/api/')
+  ) {
     return;
   }
 
@@ -62,10 +66,10 @@ self.addEventListener('fetch', (event) => {
         !req.headers.has('range')
     );
 
-  // HTML Page Navigation: Network first, fallback to cached page
+  // HTML Page Navigation: Network first (no-store), fallback to cached page
   if (req.mode === 'navigate') {
     event.respondWith(
-      fetch(req)
+      fetch(req, { cache: 'no-store' })
         .then((response) => {
           if (canCacheResponse(response)) {
             const copy = response.clone();
@@ -98,4 +102,10 @@ self.addEventListener('fetch', (event) => {
       return cachedResponse || fetchPromise;
     })
   );
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
 });

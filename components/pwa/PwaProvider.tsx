@@ -18,21 +18,70 @@ export const PwaProvider = () => {
   const [dismissed, setDismissed] = useState(false);
 
   useEffect(() => {
-    // Register Service Worker
+    // Register Service Worker & handle automatic updates
+    if (typeof window === "undefined" || !("serviceWorker" in navigator)) return;
+
     const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
-    if (typeof window !== "undefined" && "serviceWorker" in navigator) {
-      window.addEventListener("load", () => {
-        navigator.serviceWorker
-          .register(`${basePath}/sw.js`)
-          .then((reg) => {
-            console.log("Service Worker registered successfully with scope:", reg.scope);
-          })
-          .catch((err) => {
-            console.warn("Service Worker registration failed:", err);
+    let refreshing = false;
+    let registration: ServiceWorkerRegistration | undefined;
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible" && registration) {
+        registration.update().catch(() => {});
+      }
+    };
+
+    const handleControllerChange = () => {
+      if (refreshing) return;
+      refreshing = true;
+      window.location.reload();
+    };
+
+    const registerServiceWorker = () => {
+      navigator.serviceWorker
+        .register(`${basePath}/sw.js`)
+        .then((reg) => {
+          registration = reg;
+          console.log("Service Worker registered successfully with scope:", reg.scope);
+
+          reg.update().catch(() => {});
+
+          if (reg.waiting && navigator.serviceWorker.controller) {
+            reg.waiting.postMessage({ type: "SKIP_WAITING" });
+          }
+
+          reg.addEventListener("updatefound", () => {
+            const newWorker = reg.installing;
+            if (!newWorker) return;
+            newWorker.addEventListener("statechange", () => {
+              if (newWorker.state === "installed" && navigator.serviceWorker.controller) {
+                newWorker.postMessage({ type: "SKIP_WAITING" });
+              }
+            });
           });
-      });
+        })
+        .catch((err) => {
+          console.warn("Service Worker registration failed:", err);
+        });
+    };
+
+    navigator.serviceWorker.addEventListener("controllerchange", handleControllerChange);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
+    if (document.readyState === "complete") {
+      registerServiceWorker();
+    } else {
+      window.addEventListener("load", registerServiceWorker);
     }
 
+    return () => {
+      window.removeEventListener("load", registerServiceWorker);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      navigator.serviceWorker.removeEventListener("controllerchange", handleControllerChange);
+    };
+  }, []);
+
+  useEffect(() => {
     // Check if running in standalone (installed PWA) mode
     const checkStandalone = () => {
       const isStandaloneMode =
